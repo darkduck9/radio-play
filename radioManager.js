@@ -1,6 +1,8 @@
 import { defaultRadioStations, getRadio, saveOrder } from './radioinfo.js';
 
-const STATION_PAGE_SIZES = [9, 12, 15, 18, 21];
+const MIN_STATIONS_PER_PAGE = 9;
+const MAX_STATIONS_PER_PAGE = 99;
+const translate = (key, values) => window.I18n?.t(key, values) ?? key;
 
 function openRadioDatabase() {
     return new Promise((resolve, reject) => {
@@ -103,9 +105,11 @@ class RadioManager {
     constructor() {
         this.radioStations = getRadio();
         const savedStationsPerPage = Number(localStorage.getItem('stationsPerPage'));
-        this.stationsPerPage = STATION_PAGE_SIZES.includes(savedStationsPerPage)
+        this.stationsPerPage = Number.isInteger(savedStationsPerPage) &&
+            savedStationsPerPage >= MIN_STATIONS_PER_PAGE &&
+            savedStationsPerPage <= MAX_STATIONS_PER_PAGE
             ? savedStationsPerPage
-            : 9;
+            : MIN_STATIONS_PER_PAGE;
         this.currentPage = 1;
         this.totalPages = Math.ceil(this.radioStations.length / this.stationsPerPage);
         this.touchStartX = 0;
@@ -117,6 +121,14 @@ class RadioManager {
         this.showAllPages = false;
         this.paginationLongPressTimer = null;
         this.ignoreNextPaginationClick = false;
+        document.addEventListener('languagechange', () => {
+            const sortOption = document.getElementById('sort-stations');
+            if (sortOption) sortOption.textContent = translate('station.sort');
+            if (this.paginationLine) {
+                this.paginationLine.setAttribute('aria-label', translate('station.pagesLabel'));
+                this.renderPaginationDots();
+            }
+        });
         window.addEventListener('radio-station-saved', (event) => {
             if (!event.detail?.id) return;
             if (this.isReady) {
@@ -195,7 +207,7 @@ class RadioManager {
         contextMenu.style.minWidth = '150px';
         contextMenu.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.3)';
         contextMenu.innerHTML = `
-            <div class="context-menu-item" id="sort-stations" style="padding: 8px 16px; color: #fff; cursor: pointer; transition: background-color 0.2s;">调整电台顺序</div>
+            <div class="context-menu-item" id="sort-stations" style="padding: 8px 16px; color: #fff; cursor: pointer; transition: background-color 0.2s;">${translate('station.sort')}</div>
         `;
         document.body.appendChild(contextMenu);
 
@@ -287,17 +299,15 @@ class RadioManager {
         const pageSizeControl = document.createElement('div');
         pageSizeControl.className = 'sorting-page-size';
         pageSizeControl.innerHTML = `
-            <span>每页显示</span>
-            <select id="pageSizeSelect">
-                ${STATION_PAGE_SIZES.map(size => `<option value="${size}">${size}个</option>`).join('')}
-            </select>
+            <label for="pageSizeInput">${translate('station.pageSize')}</label>
+            <input id="pageSizeInput" type="number" min="${MIN_STATIONS_PER_PAGE}" max="${MAX_STATIONS_PER_PAGE}" step="1" value="${self.stationsPerPage}">
         `;
 
         sortingHeader.innerHTML = `
-            <h2>调整电台顺序</h2>
+            <h2>${translate('station.sort')}</h2>
             <div class="sorting-header-controls">
                 ${pageSizeControl.outerHTML}
-                <button class="close-btn" type="button" aria-label="关闭">&times;</button>
+                <button class="close-btn" type="button" aria-label="${translate('station.close')}">&times;</button>
             </div>
         `;
 
@@ -329,7 +339,7 @@ class RadioManager {
                 // 添加分页标题
                 const pageHeader = document.createElement('div');
                 pageHeader.className = 'sorting-page-header';
-                pageHeader.textContent = `第 ${i} 页`;
+                pageHeader.textContent = translate('station.page', { page: i });
                 page.appendChild(pageHeader);
 
                 // 获取当前页的电台
@@ -395,8 +405,8 @@ class RadioManager {
         const sortingFooter = document.createElement('div');
         sortingFooter.className = 'sorting-footer';
         sortingFooter.innerHTML = `
-            <button class="cancel-btn" type="button">取消</button>
-            <button class="save-btn" type="button">保存</button>
+            <button class="cancel-btn" type="button">${translate('station.cancel')}</button>
+            <button class="save-btn" type="button">${translate('station.save')}</button>
         `;
 
         sortingContent.appendChild(pagesContainer);
@@ -406,7 +416,8 @@ class RadioManager {
         sortingContainer.appendChild(sortingFooter);
         sortingModal.appendChild(sortingContainer);
         document.body.appendChild(sortingModal);
-        sortingModal.querySelector('#pageSizeSelect').value = String(currentPageSize);
+        const pageSizeInput = sortingModal.querySelector('#pageSizeInput');
+        pageSizeInput.value = String(currentPageSize);
         requestAnimationFrame(() => {
             requestAnimationFrame(() => sortingModal.classList.add('is-open'));
         });
@@ -436,8 +447,15 @@ class RadioManager {
         }
 
         // 添加每页显示数量变化事件
-        document.getElementById('pageSizeSelect').addEventListener('change', (e) => {
-            currentPageSize = parseInt(e.target.value);
+        pageSizeInput.addEventListener('change', () => {
+            const enteredPageSize = pageSizeInput.valueAsNumber;
+            currentPageSize = Number.isFinite(enteredPageSize)
+                ? Math.min(
+                    MAX_STATIONS_PER_PAGE,
+                    Math.max(MIN_STATIONS_PER_PAGE, Math.round(enteredPageSize))
+                )
+                : currentPageSize;
+            pageSizeInput.value = String(currentPageSize);
             currentPage = 1;
             totalPages = Math.ceil(self.radioStations.length / currentPageSize);
             updatePages();
@@ -481,13 +499,13 @@ class RadioManager {
                 errorModal.className = 'sorting-error-modal';
 
                 errorModal.innerHTML = `
-                    <h3 class="sorting-error-title">无法保存：存在重复的电台ID</h3>
-                    <p>以下电台的ID重复，请修改后再保存：</p>
+                    <h3 class="sorting-error-title">${translate('station.duplicateTitle')}</h3>
+                    <p>${translate('station.duplicateIntro')}</p>
                     <ul class="sorting-error-list">
                         ${duplicateStations.map(name => `<li>${name}</li>`).join('')}
                     </ul>
-                    <p>请修改电台ID后再尝试保存。</p>
-                    <button class="sorting-error-close" type="button">确定</button>
+                    <p>${translate('station.duplicateOutro')}</p>
+                    <button class="sorting-error-close" type="button">${translate('station.confirm')}</button>
                 `;
 
                 // 添加确定按钮事件
@@ -618,7 +636,18 @@ class RadioManager {
         
         const icon = document.createElement('div');
         icon.className = 'radio-icon';
-        icon.style.backgroundImage = `url(${station.icon})`;
+        const iconImage = document.createElement('img');
+        iconImage.src = station.icon;
+        iconImage.alt = '';
+        iconImage.addEventListener('error', () => {
+            if (iconImage.dataset.fallback) {
+                iconImage.remove();
+                return;
+            }
+            iconImage.dataset.fallback = 'true';
+            iconImage.src = './icons/def.svg';
+        });
+        icon.appendChild(iconImage);
         
         const name = document.createElement('span');
         name.className = 'radio-name';
@@ -629,8 +658,8 @@ class RadioManager {
             deleteButton.className = 'radio-delete-button';
             deleteButton.type = 'button';
             deleteButton.textContent = '\u00d7';
-            deleteButton.title = '删除此电台';
-            deleteButton.setAttribute('aria-label', `删除${station.name}`);
+            deleteButton.title = translate('station.deleteName', { name: station.name });
+            deleteButton.setAttribute('aria-label', translate('station.deleteName', { name: station.name }));
             deleteButton.addEventListener('click', async (event) => {
                 event.stopPropagation();
                 deleteButton.disabled = true;
@@ -713,7 +742,7 @@ class RadioManager {
         line.style.display = 'flex';
         line.style.justifyContent = 'center';
         line.style.gap = '10px';
-        line.setAttribute('aria-label', '页码；右键或长按显示全部页码');
+        line.setAttribute('aria-label', translate('station.pagesLabel'));
 
         // 委托点击事件，避免在生成时意外触发多次绑定或闭包问题
         line.addEventListener('click', (e) => {
@@ -784,7 +813,7 @@ class RadioManager {
             dot.className = 'pagination-dot';
             dot.textContent = pageNumber;
             dot.dataset.page = String(pageNumber);
-            dot.setAttribute('aria-label', `第 ${pageNumber} 页`);
+            dot.setAttribute('aria-label', translate('station.page', { page: pageNumber }));
             dot.setAttribute('aria-current', pageNumber === this.currentPage ? 'page' : 'false');
             if (pageNumber === this.currentPage) dot.classList.add('active');
             line.appendChild(dot);

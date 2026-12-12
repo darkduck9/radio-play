@@ -4,7 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>频道台 · iHeartRadio 电台查询</title>
+<title data-i18n="iheart.heading">频道台 · iHeartRadio 电台查询</title>
+<script src="./i18n.js"></script>
 
 <style>
 :root{
@@ -345,23 +346,23 @@ textarea{
 
 <body>
 
-<button id="closeIheartButton" class="close-iheart-button" type="button" aria-label="关闭 iHeart 搜索">&times;</button>
+<button id="closeIheartButton" class="close-iheart-button" type="button" data-i18n-aria-label="iheart.close" aria-label="关闭 iHeart 搜索">&times;</button>
 
 <div class="wrap">
-
-  <h1>频道台</h1>
+  <h1 data-i18n="iheart.heading">频道台</h1>
 
   <p class="tag">
-    在 iHeartRadio 中查找电台
+    <span data-i18n="iheart.tagline">在 iHeartRadio 中查找电台</span>
   </p>
 
   <div class="dial">
     <input
       id="q"
+      data-i18n-placeholder="iheart.searchPlaceholder"
       placeholder="输入关键词搜索电台"
       autocomplete="off"
     >
-    <button id="go">调台</button>
+    <button id="go" data-i18n="iheart.search">调台</button>
   </div>
 
   <p class="status" id="status"></p>
@@ -370,16 +371,17 @@ textarea{
 
   <details>
     <summary>
-      手动粘贴 API JSON
+      <span data-i18n="iheart.pasteTitle">手动粘贴 API JSON</span>
     </summary>
 
     <textarea
       id="paste"
+      data-i18n-placeholder="iheart.jsonPlaceholder"
       placeholder="粘贴 iHeart Catalog API 返回的 JSON 文本"
     ></textarea>
 
     <button class="pbtn" id="parsePasted">
-      解析 JSON
+      <span data-i18n="iheart.parseJson">解析 JSON</span>
     </button>
   </details>
 
@@ -401,6 +403,8 @@ document.getElementById('closeIheartButton').addEventListener('click', () => {
 
 const API_BASE =
   'https://orange-haze-cors.chatgpt-api.workers.dev/iheart/search';
+let latestSearchData = null;
+let currentStatus = null;
 
 
 /* =========================================================
@@ -556,10 +560,10 @@ function stationRow(station, index, isBest){
   const addButton = document.createElement('button');
   addButton.type = 'button';
   addButton.className = 'add-station-button';
-  addButton.textContent = '添加';
+  addButton.textContent = I18n.t('iheart.add');
   addButton.addEventListener('click', async () => {
     addButton.disabled = true;
-    addButton.textContent = '保存中';
+    addButton.textContent = I18n.t('iheart.saving');
 
     const stationId = String(station.id);
     const logoUrl = station.logo || station.newlogo || '';
@@ -585,12 +589,12 @@ function stationRow(station, index, isBest){
           mark: 1
         }
       });
-      addButton.textContent = '已添加';
+      addButton.textContent = I18n.t('iheart.added');
       addButton.classList.add('added');
     } catch (error) {
       console.error('添加电台失败:', error);
       addButton.disabled = false;
-      addButton.textContent = '重试';
+      addButton.textContent = I18n.t('iheart.retry');
     }
   });
   wrap.appendChild(addButton);
@@ -605,6 +609,8 @@ function stationRow(station, index, isBest){
 
 function render(data){
 
+  latestSearchData = data;
+
   const box =
     document.getElementById('results');
 
@@ -616,7 +622,7 @@ function render(data){
   ){
 
     box.innerHTML =
-      '<p class="empty">没有找到电台。</p>';
+      `<p class="empty">${I18n.t('iheart.noStations')}</p>`;
 
     return;
   }
@@ -632,7 +638,7 @@ function render(data){
   if (!stations.length){
 
     box.innerHTML =
-      '<p class="empty">没有找到相关电台。</p>';
+      `<p class="empty">${I18n.t('iheart.noMatches')}</p>`;
 
     return;
   }
@@ -673,7 +679,7 @@ function render(data){
   bestTitle.className = 'eyebrow';
 
   bestTitle.textContent =
-    '最佳匹配';
+    I18n.t('iheart.bestMatch');
 
   bestSec.appendChild(bestTitle);
 
@@ -713,7 +719,7 @@ function render(data){
     title.className = 'eyebrow';
 
     title.textContent =
-      '其他结果 (' + others.length + ')';
+      `${I18n.t('iheart.otherResults')} (${others.length})`;
 
     sec.appendChild(title);
 
@@ -760,6 +766,11 @@ function setStatus(msg, isErr){
     (isErr ? ' err' : '');
 }
 
+function setLocalizedStatus(key, values, isErr){
+  currentStatus = { key, values, isErr };
+  setStatus(I18n.t(key, values), isErr);
+}
+
 
 /* =========================================================
    搜索
@@ -782,7 +793,7 @@ async function search(){
 
   btn.disabled = true;
 
-  setStatus('查台中…');
+  setLocalizedStatus('iheart.searching');
 
   document
     .getElementById('results')
@@ -839,29 +850,19 @@ async function search(){
         : 0;
 
 
-    setStatus(
-      '找到 ' +
-      count +
-      ' 个电台 · 关键词 "' +
-      q +
-      '"'
-    );
+    setLocalizedStatus('iheart.searchCount', { count, query: q });
 
 
   }catch(err){
 
     console.error(err);
 
-    setStatus(
-      '请求失败：' +
-      err.message,
-      true
-    );
+    setLocalizedStatus('iheart.requestFailed', { error: err.message }, true);
 
     document
       .getElementById('results')
       .innerHTML =
-        '<p class="empty">无法获取电台数据。</p>';
+        `<p class="empty">${I18n.t('iheart.fetchFailed')}</p>`;
 
   }finally{
 
@@ -903,20 +904,13 @@ document
             ? data.stations.length
             : 0;
 
-        setStatus(
-          '已从 JSON 解析出 ' +
-          count +
-          ' 个电台'
-        );
+        setLocalizedStatus('iheart.parsedCount', { count });
 
       }catch(err){
 
         console.error(err);
 
-        setStatus(
-          '粘贴内容不是有效的 JSON。',
-          true
-        );
+        setLocalizedStatus('iheart.invalidPastedJson', undefined, true);
 
       }
 
@@ -955,6 +949,13 @@ document
 /* =========================================================
    初始搜索
    ========================================================= */
+
+document.addEventListener('languagechange', () => {
+  if (latestSearchData) render(latestSearchData);
+  if (currentStatus) {
+    setStatus(I18n.t(currentStatus.key, currentStatus.values), currentStatus.isErr);
+  }
+});
 
 search();
 
