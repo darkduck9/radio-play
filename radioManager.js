@@ -1,6 +1,6 @@
 import { defaultRadioStations, getRadio, saveOrder } from './radioinfo.js';
 
-const MIN_STATIONS_PER_PAGE = 9;
+const MIN_STATIONS_PER_PAGE = 6;
 const MAX_STATIONS_PER_PAGE = 99;
 const translate = (key, values) => window.I18n?.t(key, values) ?? key;
 

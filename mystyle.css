@@ -1898,3 +1898,22 @@ overflow-y: auto;
     opacity: 0.5;
     background: #c8ebfb;
 }
+
+@media screen and (orientation: portrait) and (max-width: 767px) {
+  .radio-grid {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .radio-icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 6px;
+  }
+
+  .radio-name {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+}
