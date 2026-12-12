@@ -2,8 +2,8 @@ importScripts('https://cdnjs.cloudflare.com/ajax/libs/workbox-sw/7.0.0/workbox-s
 
 const versions = {
     images: 'v0.59',
-    js: 'v0.80',
-    css: 'v0.69'
+    js: 'v0.81',
+    css: 'v0.70'
 };
 
 if (workbox) {

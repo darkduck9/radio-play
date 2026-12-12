@@ -1,22 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iHeartRadio - Now Playing</title>
+    <title data-i18n="tracks.iheartTitle">iHeartRadio - Now Playing</title>
+<link href="./mica.css" rel="stylesheet" type="text/css">
 <script src="https://unpkg.com/dayjs@1.11.11/dayjs.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.7.0/axios.min.js" crossorigin="anonymous"></script>
-    <style>
-        body { transition: background-color 0.3s, color 0.3s;font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
-        .song { transition: background-color 0.3s, border-color 0.3s;border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; display: flex; align-items: center;border-radius: 10px; }
-        .song img { width: 100px; height: 100px; margin-right: 20px; border-radius: 10px;}
-        .song-info { flex-grow: 1; }
-        .now-playing { background-color: #e6f3ff; border-radius: 10px;}
-        .time { font-size: 0.8em; color: #666; transition: color 0.3s;}
-    </style>
+<script src="./i18n.js"></script>
 </head>
-<body>
-    <h1>iHeartRadio - Recent Tracks</h1>
+<body class="track-history">
+    <h1 data-i18n="tracks.iheartTitle">iHeartRadio - Recent Tracks</h1>
     <div id="songList"></div>
 
     <script>
@@ -55,7 +49,7 @@
                     <div class="song-info">
                         <h2>${song.title}</h2>
                         <p>${song.artist}</p>
-                        <p class="time">Start: ${startTime} | End: ${endTime}</p>
+                        <p class="time">${I18n.t('tracks.start')}${startTime} | ${I18n.t('tracks.end')}${endTime}</p>
                     </div>
                 `;
                 songList.appendChild(songElement);

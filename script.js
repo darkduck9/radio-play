@@ -342,6 +342,14 @@ function updateMediaMetadata() {
 				Array.prototype.forEach.call(data, function (i) {
 					node.appendChild(renderItem(i));
 				});
+				var playlistWrapper = node.closest(".playlist_wrapper");
+				if (playlistWrapper) {
+					var hasItems = node.childElementCount > 0;
+					if (hasItems) {
+						playlistWrapper.style.setProperty("--playlist-height", `${playlistWrapper.scrollHeight}px`);
+					}
+					playlistWrapper.classList.toggle("has-items", hasItems);
+				}
 			}
 
 			function setText(destination, value, prefix, suffix) {
@@ -381,7 +389,7 @@ function updateMediaMetadata() {
 		info.insertBefore(curTime, info.firstChild); 
 
 		var onAirText = document.createElement('span');
-		onAirText.textContent = 'ON AIR (EEST): ';
+		onAirText.textContent = I18n.t('player.onAir');
 		info.insertBefore(onAirText, info.firstChild);
 	} else if (data['cur_end_time']) {
 		var curEndTime = document.createElement('span');
@@ -390,7 +398,7 @@ function updateMediaMetadata() {
 		info.insertBefore(curEndTime, info.firstChild);  
 
 		var onAirText = document.createElement('span');
-		onAirText.textContent = 'ON AIR (EEST) End:';
+		onAirText.textContent = I18n.t('player.onAirEnd');
 		info.insertBefore(onAirText, info.firstChild);  
 	}
 
@@ -625,7 +633,7 @@ function handleNonTPIDSong(titleMatch, artistMatch, cover, songInfoDiv) {
     const artistInfo = artistMatch?.[1]?.trim() || "";
 
     if (!programInfo) {
-        songInfoDiv.style.display = 'none';
+        hideSongInfo(songInfoDiv);
         return;
     }
 
@@ -653,9 +661,18 @@ function handleTPIDSong(tpid, titleMatch, artistMatch, cover, songInfoDiv) {
 }
 
 
+function hideSongInfo(songInfoDiv) {
+    songInfoDiv.classList.remove('is-expanded', 'is-visible');
+    const playerContainer = songInfoDiv.closest('.player-container');
+    if (playerContainer) {
+        playerContainer.classList.remove('has-song-info');
+    }
+}
+
 function updateSongInfo(songInfoDiv, { title, artist, cover, tpid }) {
+    const expansionVersion = (Number(songInfoDiv.dataset.expansionVersion) || 0) + 1;
+    songInfoDiv.dataset.expansionVersion = expansionVersion;
     songInfoDiv.innerHTML = '';
-    songInfoDiv.style.display = 'flex';
 
     const coverElement = document.createElement('div');
     coverElement.className = 'song-cover';
@@ -676,6 +693,33 @@ function updateSongInfo(songInfoDiv, { title, artist, cover, tpid }) {
     let songtext = textElement.textContent;
     addLinksToSongInfo(songtext, detailsContainer, tpid, cover);
     updateMediaSession(title, artist || "HITFM Player", cover);
+    songInfoDiv.style.setProperty('--song-info-height', `${Math.ceil(songInfoDiv.scrollHeight)}px`);
+    songInfoDiv.classList.remove('is-expanded');
+    requestAnimationFrame(() => {
+        songInfoDiv.classList.add('is-visible');
+        const playerContainer = songInfoDiv.closest('.player-container');
+        if (playerContainer) {
+            playerContainer.classList.add('has-song-info');
+        }
+        const revealWhenExpanded = () => {
+            if (Number(songInfoDiv.dataset.expansionVersion) !== expansionVersion ||
+                !songInfoDiv.classList.contains('is-visible')) {
+                return;
+            }
+            const measuredHeight = Math.ceil(songInfoDiv.scrollHeight);
+            const targetHeight = parseFloat(songInfoDiv.style.getPropertyValue('--song-info-height'));
+            if (Math.abs(measuredHeight - targetHeight) > 1) {
+                songInfoDiv.style.setProperty('--song-info-height', `${measuredHeight}px`);
+            }
+            const displayedHeight = parseFloat(getComputedStyle(songInfoDiv).maxHeight);
+            if (Math.abs(displayedHeight - measuredHeight) <= 1) {
+                songInfoDiv.classList.add('is-expanded');
+                return;
+            }
+            requestAnimationFrame(revealWhenExpanded);
+        };
+        requestAnimationFrame(revealWhenExpanded);
+    });
 }
 
 function openLyricsModal(tpid, songtext, cover) {
@@ -692,7 +736,7 @@ function openLyricsModal(tpid, songtext, cover) {
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'lyrics-modal-close';
-    closeBtn.setAttribute('aria-label', '关闭');
+	closeBtn.setAttribute('aria-label', I18n.t('station.close'));
     closeBtn.innerHTML = '&times;';
 
     const iframe = document.createElement('iframe');
@@ -882,7 +926,7 @@ function play(url,title,cover,id,mark) {
   }
  
   const songInfoDiv = document.getElementById('songInfo');
-  songInfoDiv.style.display = 'none';
+  hideSongInfo(songInfoDiv);
   desiredOption.selected = true;
   audio.pause();
   isCurrentlyPolling = false;
@@ -941,7 +985,7 @@ hls.on(Hls.Events.ERROR, function (event, data) {
         break;
       default:
         console.error(`An unrecoverable error (${data.details}) occurred, stopping load`);
-        handleUnrecoverableError(`不可恢复的错误 (${data.details})，停止加载`);
+		handleUnrecoverableError(I18n.t('player.unrecoverable', { details: data.details }));
         break;
     }
   } else {
@@ -951,21 +995,21 @@ hls.on(Hls.Events.ERROR, function (event, data) {
 
 function handleNetworkError(errorDetails) {
   if (navigator.onLine) {
-    showNotification('网络错误，尝试重新加载');
+	showNotification(I18n.t('player.networkRetry'));
     hls.startLoad(); 
     
     setTimeout(() => {
       if (hls.networkDetails && hls.networkDetails.status !== 200) {
-        handleUnrecoverableError(`网络错误 (${errorDetails})，无法重新加载`);
+		handleUnrecoverableError(I18n.t('player.networkRetryFailed', { details: errorDetails }));
       }
     }, 5000);
   } else {
-    showNotification('离线状态，等待网络重新连接...');
+	showNotification(I18n.t('player.offline'));
     window.addEventListener('online', handleNetworkReconnect);
     
     setTimeout(() => {
       if (!navigator.onLine) {
-        handleUnrecoverableError(`网络错误 (${errorDetails})，无法重新连接`);
+		handleUnrecoverableError(I18n.t('player.networkReconnectFailed', { details: errorDetails }));
         window.removeEventListener('online', handleNetworkReconnect);
       }
     }, 30000);
@@ -973,7 +1017,7 @@ function handleNetworkError(errorDetails) {
 }
 
 function handleNetworkReconnect() {
-  showNotification('网络已重新连接，尝试重新加载媒体');
+	showNotification(I18n.t('player.reconnected'));
   window.removeEventListener('online', handleNetworkReconnect);
   hls.startLoad();
 }
@@ -995,7 +1039,7 @@ function showNotification(message) {
   }, 2000);
 }
   } else {
-    alert('只有m3u8能触发播放，其他格式需要在自定义电台创建按钮播放');
+	alert(I18n.t('player.unsupportedFormat'));
   }
 }
 	function cplay() {
@@ -1004,13 +1048,10 @@ function showNotification(message) {
 	}
 
 	 const videoModal = document.getElementById('videoModal');
-	 const musicModal = document.getElementById('musicModal');
 	  const videoContainer = document.getElementById('videoContainer');
 	  const video = document.getElementById('video');
 	  const showButton = document.getElementById('showButton');
 	  const closeButton = document.getElementById('closeButton'); 
-	  const at40 = document.getElementById('at40');
-	  const closeButton2 = document.getElementById('closeButton2');
 
 	 showButton.addEventListener('click', function () {
     videoModal.classList.add('show'); 
@@ -1020,14 +1061,6 @@ function showNotification(message) {
 });
 
 	 
-at40.addEventListener('click', function () {
-    musicModal.classList.add('show');
-});
-closeButton2.addEventListener('click', function () {
-    musicModal.classList.remove('show');
-});
-
-
 	let currentChannel = 'hitfm';
     function updateTitle(newTitle) {
   document.title = newTitle;
@@ -1068,15 +1101,19 @@ function loadings() {
 						playPromise.then(_ => {
 							document.body.classList.remove('loading');
 							if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-    navigator.mediaSession.metadata = new MediaMetadata({
+    const metadata = {
         title: title,
-        artist: 'HITFM Player',
-        artwork: [{
-            src: cover,
+        artist: 'HITFM Player'
+    };
+    const artworkSource = typeof cover === 'string' ? cover : cover?.src;
+    if (artworkSource) {
+        metadata.artwork = [{
+            src: artworkSource,
             sizes: '300x300',
             type: 'image/jpg'
-        }]
-    });
+        }];
+    }
+    navigator.mediaSession.metadata = new MediaMetadata(metadata);
 }
 						}).catch(error => {//302跳转非直链m3u8无法使用hls.js播放
 						 const notification = document.createElement('div');
@@ -1221,22 +1258,6 @@ if (url.endsWith('.m3u8')) {
 		}
 	}
 
-	const contentContainer = document.getElementById("content-container");
-	const toggleButton = document.getElementById("toggleButton");
-
-	 const isContentHidden = localStorage.getItem("isContentHidden") === "true";
-
-	 contentContainer.style.display = isContentHidden ? "none" : "block";
-
-	 toggleButton.addEventListener("click", () => {
-		if (contentContainer.style.display === "none" || contentContainer.style.display === "") {
-			contentContainer.style.display = "block";  
-			localStorage.setItem("isContentHidden", "false");  
-		} else {
-			contentContainer.style.display = "none";  
-			localStorage.setItem("isContentHidden", "true");  
-		}
-	});
 	const tavrContainer = document.getElementById("tavr-container");
 	const toggButton = document.getElementById("toggButton");
 
@@ -1298,6 +1319,34 @@ if (url.endsWith('.m3u8')) {
 		const saveButton = document.getElementById("saveButton");
 		const savedContent = document.getElementById("savedContent");
 		const closeMenuButton = document.getElementById("closeMenuButton");  
+		let isHomeRadioExpanded = false;
+
+		function setHomeRadioExpanded(expanded, persist = true) {
+			isHomeRadioExpanded = expanded;
+			menuContent.style.maxHeight = expanded
+				? `${Math.max(menuContent.scrollHeight, 40)}px`
+				: '0px';
+			menuContent.style.padding = expanded ? '10px' : '0px';
+			if (persist) {
+				localStorage.setItem('menuContentIsExpanded', String(expanded));
+			}
+		}
+
+		function updateHomeRadioEmptyState() {
+			const emptyState = menuContent.querySelector('.menu-empty-state');
+			if (menuContent.querySelector('.menu-row')) {
+				if (emptyState) emptyState.remove();
+				return;
+			}
+
+			if (!emptyState) {
+				const message = document.createElement('div');
+				message.className = 'menu-empty-state';
+				message.dataset.i18n = 'home.emptyStations';
+				message.textContent = window.I18n?.t('home.emptyStations') ?? '暂无电台';
+				menuContent.appendChild(message);
+			}
+		}
 		
 		var select = document.getElementById("src_select");
 		var previousPlaylistWrapper = document.getElementById("previous_playlist_wrapper");   
@@ -1336,30 +1385,74 @@ close2.addEventListener("click", function () {
 	 
 	let db;
 	const dbName = 'Mradio';
-	const dbVersion = 1;
+	const dbVersion = 2;
+	let resolveDbReady;
+	let rejectDbReady;
+	const dbReady = new Promise(function(resolve, reject) {
+		resolveDbReady = resolve;
+		rejectDbReady = reject;
+	});
+	dbReady.catch(function() {});
 	const request = indexedDB.open(dbName, dbVersion);
 
 	request.onerror = function (event) {
-		console.error('IndexedDB error:', event.target.errorCode);
+		console.error('IndexedDB error:', event.target.error);
+		rejectDbReady(event.target.error);
 	};
 
 	request.onupgradeneeded = function (event) {
 		db = event.target.result;  // Set db in the upgrade needed event
-		db.createObjectStore('m3uContent', { keyPath: 'id' });
+		if (!db.objectStoreNames.contains('m3uContent')) {
+			db.createObjectStore('m3uContent', { keyPath: 'id' });
+		}
+		if (!db.objectStoreNames.contains('backgroundImage')) {
+			db.createObjectStore('backgroundImage', { keyPath: 'id' });
+		}
 	};
 
 	request.onsuccess = function (event) {
 		db = event.target.result;  // Set db in the success event
+		resolveDbReady(db);
 		console.log('IndexedDB opened successfully');
 		// Load from IndexedDB on page load
 		displayStoredContent();
+		initializeBackgroundImage().catch(function(error) {
+			console.error('Failed to load background image:', error);
+		});
 	};
 
 	 const parseButton = document.getElementById('parseM3U');
-	 parseButton.addEventListener('click', parseM3UFromTextarea);
+	 const m3uInputModal = document.getElementById('m3uInputModal');
+	 const m3uInputForm = document.getElementById('m3uInputForm');
+	 const m3uTextarea = document.getElementById('m3uTextarea');
+	 const cancelM3UInput = document.getElementById('cancelM3UInput');
+
+	 function closeM3UInput() {
+	     m3uInputModal.classList.add('hidden');
+	     parseButton.focus();
+	 }
+
+	 parseButton.addEventListener('click', () => {
+	     m3uInputModal.classList.remove('hidden');
+	     m3uTextarea.focus();
+	 });
+	 cancelM3UInput.addEventListener('click', closeM3UInput);
+	 m3uInputModal.addEventListener('click', event => {
+	     if (event.target === m3uInputModal) closeM3UInput();
+	 });
+	 document.addEventListener('keydown', event => {
+	     if (event.key === 'Escape' && !m3uInputModal.classList.contains('hidden')) {
+	         closeM3UInput();
+	     }
+	 });
+	 m3uInputForm.addEventListener('submit', async event => {
+	     event.preventDefault();
+	     await parseM3UFromTextarea();
+	     closeM3UInput();
+	 });
 
 async function parseM3UFromTextarea() {
-    const m3uContent = document.getElementById('m3uTextarea').value;
+    const m3uContent = m3uTextarea.value;
     const urlPattern = /^(http(s)?:\/\/)/;
 
     function showNotification(message, duration = 2100) {
@@ -1514,6 +1607,9 @@ async function parseM3UFromTextarea() {
 	const groupButton = document.createElement('a');
 	groupButton.className = 'groupButton';
 	groupButton.textContent = groupName;
+	groupButton.addEventListener('contextmenu', event => {
+		showGroupContextMenu(event, groupName, groupData);
+	});
 
 	groupButton.addEventListener('click', function() {
     if (groupContainer.style.maxHeight === '0px' || groupContainer.style.maxHeight === '') {
@@ -1536,19 +1632,13 @@ async function parseM3UFromTextarea() {
 			 groupData.forEach(({ tvgLogo, name, link }) => {
 				const imgContainer = document.createElement('div');
 				imgContainer.className = 'img-container';
-
-				const image = document.createElement('img');
-				image.src = tvgLogo;
-				image.classList.add('rimg');
-				image.loading = 'lazy';
+				const cover = appendStationLogo(imgContainer, tvgLogo);
 
 				const nameElement = document.createElement('p');
 				nameElement.textContent = name;
 				nameElement.classList.add('t');
 
-				imgContainer.appendChild(image);
 				imgContainer.appendChild(nameElement);
-				 let cover = image.src;
 								imgContainer.onclick = () => playLinkContent(name, link,cover);
 	 
 								imgContainer.addEventListener('contextmenu', (e) => {
@@ -1753,6 +1843,9 @@ async function parseM3UFromTextarea() {
 	const groupButton = document.createElement('a');
 	groupButton.className = 'groupButton';
 	groupButton.textContent = groupName;
+	groupButton.addEventListener('contextmenu', event => {
+		showGroupContextMenu(event, groupName, groupData);
+	});
 
 	groupButton.addEventListener('click', function() {
     if (groupContainer.style.maxHeight === '0px' || groupContainer.style.maxHeight === '') {
@@ -1775,19 +1868,13 @@ async function parseM3UFromTextarea() {
 			data[groupName].forEach(({ tvgLogo, name, link }) => {
 				const imgContainer = document.createElement('div');
 				imgContainer.className = 'img-container';
-
-				const image = document.createElement('img');
-				image.src = tvgLogo;
-				image.classList.add('rimg');
-				image.loading = 'lazy';
+				const cover = appendStationLogo(imgContainer, tvgLogo);
 
 				const nameElement = document.createElement('p');
 				nameElement.textContent = name;
 				nameElement.classList.add('t');
 
-				imgContainer.appendChild(image);
 				imgContainer.appendChild(nameElement);
-				let cover = image.src;
 				imgContainer.addEventListener('click', () => playLinkContent(name, link,cover));
 	 
 				imgContainer.addEventListener('contextmenu', (e) => {
@@ -1843,6 +1930,49 @@ async function parseM3UFromTextarea() {
 		});
 	}
 	 let activeContextMenu = null;
+
+	function showGroupContextMenu(event, groupName, groupData) {
+		event.preventDefault();
+		if (activeContextMenu) {
+			activeContextMenu.remove();
+			activeContextMenu = null;
+		}
+
+		const contextMenu = document.createElement('div');
+		contextMenu.className = 'context-menu';
+		contextMenu.style.position = 'fixed';
+		contextMenu.style.zIndex = '1000';
+
+		const addGroupOption = document.createElement('div');
+		addGroupOption.className = 'context-menu-item';
+		addGroupOption.textContent = window.I18n?.t('home.addGroupToHome', { groupName })
+			?? `将“${groupName}”整个分组添加到主页电台`;
+		addGroupOption.addEventListener('click', () => {
+			addGroupToHome(groupData);
+			closeContextMenu();
+		});
+		contextMenu.appendChild(addGroupOption);
+
+		document.body.appendChild(contextMenu);
+		const bounds = contextMenu.getBoundingClientRect();
+		const viewportWidth = window.visualViewport?.width || document.documentElement.clientWidth;
+		const viewportHeight = window.visualViewport?.height || document.documentElement.clientHeight;
+		contextMenu.style.left = `${Math.max(0, Math.min(event.clientX, viewportWidth - bounds.width))}px`;
+		contextMenu.style.top = `${Math.max(0, Math.min(event.clientY, viewportHeight - bounds.height))}px`;
+		activeContextMenu = contextMenu;
+
+		function closeContextMenu() {
+			contextMenu.remove();
+			if (activeContextMenu === contextMenu) activeContextMenu = null;
+			document.removeEventListener('click', closeOnOutsideClick);
+		}
+
+		function closeOnOutsideClick(clickEvent) {
+			if (!contextMenu.contains(clickEvent.target)) closeContextMenu();
+		}
+
+		document.addEventListener('click', closeOnOutsideClick);
+	}
 
 	function showContextMenu(x, y, name, link, onSaveCallback, onDeleteCallback) {
 		if (activeContextMenu) {
@@ -1998,10 +2128,13 @@ let app_name = null;
 		// Attach the click event listener to the cloned container
 		const image = clonedContainer.querySelector('img');
 		const nameElement = clonedContainer.querySelector('p');
-		nameElement.classList.remove('t');
-		image.loading = 'lazy';
-		let cover = image;
-		image.onclick = () => playmore(link, title,cover);
+		if (nameElement) nameElement.classList.remove('t');
+		if (image) {
+			image.loading = 'lazy';
+			image.onclick = () => playmore(link, title, image);
+		} else {
+			clonedContainer.onclick = () => playmore(link, title, '');
+		}
 
 		savedContent.appendChild(clonedContainer);
 		// Save data to localStorage
@@ -2010,7 +2143,8 @@ let app_name = null;
 
 	function saveToLocalStorage(link, title, content) {
 		 const savedData = JSON.parse(localStorage.getItem('savedData')) || [];
-		 const imgSrc = (new DOMParser().parseFromString(content, 'text/html').querySelector('img')).src;
+		 const image = new DOMParser().parseFromString(content, 'text/html').querySelector('img');
+		 const imgSrc = image ? image.getAttribute('src') || '' : '';
 		 const nextId = savedData.length > 0 ? savedData[savedData.length - 1].id + 1 : 1;
 
 		 savedData.push({ id: nextId, link, name: title, imageBase64: imgSrc });
@@ -2027,18 +2161,14 @@ let app_name = null;
 
 		 savedData.forEach(item => {
 			const clonedContainer = document.createElement('div');
-
-			 const img = document.createElement('img');
-			img.src = item.imageBase64;
+			clonedContainer.classList.add('img-container');
 
 			 const nameElement = document.createElement('p');
 			nameElement.textContent = item.name;
 
-			 clonedContainer.appendChild(img);
+			const cover = appendStationLogo(clonedContainer, item.imageBase64);
 			clonedContainer.appendChild(nameElement);
-					let cover = img.src;
-			img.loading = 'lazy';
-			img.onclick = () => playmore(item.link, item.name,cover);
+			clonedContainer.addEventListener('click', () => playmore(item.link, item.name, cover));
 
 			savedContent.appendChild(clonedContainer);
 		});
@@ -2046,42 +2176,76 @@ let app_name = null;
 
 	document.addEventListener('DOMContentLoaded', loadSavedContent);
 	 
-	 function parseM3U(m3uData) {
-		const lines = m3uData.split('#EXTINF');
+	function appendStationLogo(container, source) {
+		const logo = typeof source === 'string' ? source.trim() : '';
+		if (!logo) return '';
 
-		let groups = {};
-		let currentGroup = '';
+		const image = document.createElement('img');
+		image.src = logo;
+		image.classList.add('rimg');
+		image.loading = 'lazy';
+		container.appendChild(image);
+		return image.src;
+	}
+
+	function parseM3U(m3uData) {
+		let jsonData;
+		try {
+			jsonData = JSON.parse(String(m3uData).replace(/^\uFEFF/, '').trim());
+		} catch (error) {
+			jsonData = null;
+		}
+
+		if (jsonData && typeof jsonData === 'object' && !Array.isArray(jsonData)) {
+			const groups = {};
+			if (!Array.isArray(jsonData.data)) return groups;
+
+			jsonData.data.forEach(station => {
+				if (!station || typeof station !== 'object') return;
+
+				const name = typeof station.name === 'string' ? station.name.trim() : '';
+				const link = typeof station.stream_url === 'string'
+					? station.stream_url
+						.split(';')
+						.map(url => url.trim())
+						.find(url => /^(?:https?|rtmp):\/\//i.test(url))
+					: '';
+				if (!name || !link) return;
+
+				const groupName = [station.category, station.location, station.country]
+					.find(value => typeof value === 'string' && value.trim())
+					?.trim() || translate('station.uncategorized');
+				const tvgLogo = typeof station.logo === 'string' ? station.logo.trim() : '';
+				if (!groups[groupName]) groups[groupName] = [];
+				groups[groupName].push({ tvgLogo, name, link });
+			});
+			return groups;
+		}
+
+		const lines = String(m3uData).split('#EXTINF').slice(1);
+		const groups = {};
 
 		lines.forEach(line => {
-			if (line.trim() !== '') {
-				const groupNameMatch = /group-title="([^"]+)"/.exec(line);
-				const groupName = groupNameMatch ? groupNameMatch[1] : 'Other';
+			if (!line.trim()) return;
 
-				if (!groups[groupName]) {
-					groups[groupName] = [];
-				}
+			const groupNameMatch = /group-title="([^"]+)"/.exec(line);
+			const groupName = groupNameMatch && groupNameMatch[1].trim()
+				? groupNameMatch[1].trim()
+				: 'Other';
+			const tvgLogoMatch = /tvg-logo="([^"]*)"/.exec(line);
+			const tvgLogo = tvgLogoMatch ? tvgLogoMatch[1].trim() : '';
+			const commaIndex = line.lastIndexOf(',');
+			if (commaIndex < 0) return;
 
-				const tvgLogoMatch = /tvg-logo="([^"]+)"/.exec(line);
-				const tvgLogo = tvgLogoMatch ? tvgLogoMatch[1] : '';
-				const commaIndex = line.lastIndexOf(',');
-				const nameAndLinkPart = line.substring(commaIndex + 1).trim();
-				const spaceIndex = nameAndLinkPart.indexOf(' ');
-				
-				let name, link;
-				const urlRegex = /(http[s]?:\/\/\S+|rtmp:\/\/\S+)/;
-				const urlMatch = urlRegex.exec(nameAndLinkPart);
+			const nameAndLinkPart = line.substring(commaIndex + 1).trim();
+			const urlMatch = /(https?:\/\/\S+|rtmp:\/\/\S+)/i.exec(nameAndLinkPart);
+			if (!urlMatch) return;
 
-				if (urlMatch) {
-					 name = nameAndLinkPart.substring(0, urlMatch.index).trim();
-					link = urlMatch[0];
-				} else {
-					 name = nameAndLinkPart;
-					link = '';  
-				}
+			const name = nameAndLinkPart.substring(0, urlMatch.index).trim();
+			if (!name) return;
 
-				groups[groupName].push({ tvgLogo, name, link });
-				currentGroup = groupName;
-			}
+			if (!groups[groupName]) groups[groupName] = [];
+			groups[groupName].push({ tvgLogo, name, link: urlMatch[0] });
 		});
 		return groups;
 	}
@@ -2108,6 +2272,8 @@ let app_name = null;
 		row.insertBefore(imgContainer, row.firstChild);
 		row.insertBefore(imageInput, row.firstChild);
 		menuContent.appendChild(row);
+		updateHomeRadioEmptyState();
+		setHomeRadioExpanded(true);
 
 		imageInput.addEventListener("change", function () {
 			const file = imageInput.files[0];
@@ -2252,6 +2418,7 @@ let app_name = null;
 				});
 				localStorage.setItem("savedData", JSON.stringify(newData));
 				 menuContent.removeChild(row);
+				 updateHomeRadioEmptyState();
 				 updateSavedContent(newData);
 			});
 
@@ -2296,22 +2463,57 @@ let app_name = null;
 				const imgContainer = document.createElement("div");
 				imgContainer.classList.add("img-container");
 
-				const image = document.createElement("img");
-				image.src = item.imageBase64;
-				image.classList.add("rimg");
+				const cover = appendStationLogo(imgContainer, item.imageBase64);
 
 				const name = document.createElement("p");
 				name.textContent = item.name;
 
-				imgContainer.appendChild(image);
 				imgContainer.appendChild(name);
 
 				savedContent.appendChild(imgContainer);
-				let cover = image.src;
 				// 使用闭包为每个图片容器添加点击事件
 				attachClickEvent(imgContainer, item.link, item.name,cover);
 			});
 		}
+
+		function addGroupToHome(groupData) {
+			const stations = Array.isArray(groupData)
+				? groupData.filter(station => station && station.name && station.link)
+				: [];
+			if (!stations.length) {
+				showGroupAddNotification(window.I18n?.t('home.groupEmpty') ?? '该分组没有可添加的电台');
+				return;
+			}
+
+			const savedData = JSON.parse(localStorage.getItem('savedData')) || [];
+			const nextId = savedData.reduce((maxId, station) => {
+				const id = Number(station.id);
+				return Number.isFinite(id) ? Math.max(maxId, id) : maxId;
+			}, 0) + 1;
+
+			stations.forEach((station, index) => {
+				savedData.push({
+					id: nextId + index,
+					imageBase64: typeof station.tvgLogo === 'string' ? station.tvgLogo : '',
+					link: station.link,
+					name: station.name,
+				});
+			});
+
+			localStorage.setItem('savedData', JSON.stringify(savedData));
+			updateSavedContent(savedData);
+			showGroupAddNotification(window.I18n?.t('home.groupAdded', { count: stations.length })
+				?? `已将 ${stations.length} 个电台添加到主页`);
+		}
+
+		function showGroupAddNotification(message) {
+			const notification = document.createElement('div');
+			notification.className = 'notification';
+			notification.textContent = message;
+			document.body.appendChild(notification);
+			setTimeout(() => notification.remove(), 1500);
+		}
+
 	function restoreDataFromLocalStorage() {
 		const savedData = JSON.parse(localStorage.getItem("savedData")) || [];
 		updateSavedContent(savedData);
@@ -2323,6 +2525,7 @@ let app_name = null;
 			row.dataset.id = index + 1; 
 			menuContent.appendChild(row);
 		});
+		updateHomeRadioEmptyState();
 
 		const toggleButton = document.createElement('div');
 toggleButton.className = 'groupButton';
@@ -2330,37 +2533,22 @@ toggleButton.textContent = '主页电台';
 menuContent.className = 'groupContainer';
 menuContent.style.overflow = 'hidden';
 menuContent.style.transition = 'max-height 0.5s ease, padding 0.5s ease';
-menuContent.style.maxHeight = '0'; 
+menuContent.style.maxHeight = '0px';
 menuContent.style.padding = '0';
 
-const isMenuExpanded = localStorage.getItem('menuContentIsExpanded');
-if (isMenuExpanded === 'true') {
-    menuContent.style.maxHeight = 'none'; 
-    menuContent.style.padding = '10px';
-    requestAnimationFrame(() => {
-        menuContent.style.maxHeight = menuContent.scrollHeight + 'px';
-    });
-} else {
-    menuContent.style.maxHeight = '0';
-    menuContent.style.padding = '0';
+isHomeRadioExpanded = localStorage.getItem('menuContentIsExpanded') === 'true';
+if (isHomeRadioExpanded) {
+    requestAnimationFrame(() => setHomeRadioExpanded(true, false));
 }
 
 const observer = new MutationObserver((mutations) => {
-    if (menuContent.style.maxHeight !== '0px') {
-        menuContent.style.maxHeight = menuContent.scrollHeight + 'px';
+    if (isHomeRadioExpanded) {
+        menuContent.style.maxHeight = `${Math.max(menuContent.scrollHeight, 40)}px`;
     }
 });
 observer.observe(menuContent, { childList: true, subtree: true });
 toggleButton.addEventListener('click', function () {
-    if (menuContent.style.maxHeight === '0px' || menuContent.style.maxHeight === '') {
-        menuContent.style.maxHeight = menuContent.scrollHeight + 'px'; 
-        menuContent.style.padding = '10px';
-        localStorage.setItem('menuContentIsExpanded', 'true');
-    } else {
-        menuContent.style.maxHeight = '0';
-        menuContent.style.padding = '0';
-        localStorage.setItem('menuContentIsExpanded', 'false');
-    }
+    setHomeRadioExpanded(!isHomeRadioExpanded);
 });
 menuContent.insertAdjacentElement('beforebegin', toggleButton);
 	}
@@ -2408,19 +2596,98 @@ document.getElementById("addMore").addEventListener("click", function() {
   document.querySelector(".subcontain0").appendChild(subcontain);
 });
 var bgContainer = document.getElementById("background-container");
-	  if (localStorage.getItem("backgroundImage")) {
-		var backgroundImage = localStorage.getItem("backgroundImage");
-    bgContainer.style.backgroundImage = backgroundImage;
-    bgContainer.style.backgroundSize = "cover";
-    bgContainer.style.backgroundPosition = "center";
-    bgContainer.style.backgroundAttachment = "fixed";
-    bgContainer.style.backgroundRepeat = "no-repeat";
-    bgContainer.style.backgroundPosition = bgPosition;
-    localStorage.setItem("backgroundImage", backgroundImage);
-    
-    var blurLevel = localStorage.getItem("blurLevel") || 0;
-    bgContainer.style.filter = `blur(${blurLevel}px)`;
-	  }
+function applyBackgroundImage(image) {
+  if (!bgContainer) return;
+  const imageValue = image && /^url\(/i.test(image) ? image : image && `url("${image.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}")`;
+  bgContainer.style.backgroundImage = imageValue || "";
+  bgContainer.style.backgroundSize = "cover";
+  bgContainer.style.backgroundPosition = bgPosition;
+  bgContainer.style.backgroundAttachment = "scroll";
+  bgContainer.style.backgroundRepeat = "no-repeat";
+  setBackgroundBlur(localStorage.getItem("blurLevel") || 0);
+}
+
+function runBackgroundImageTransaction(mode, operation) {
+  return dbReady.then(function(database) {
+    return new Promise(function(resolve, reject) {
+      const transaction = database.transaction("backgroundImage", mode);
+      const store = transaction.objectStore("backgroundImage");
+      let result;
+      operation(store, function(value) {
+        result = value;
+      }, reject);
+      transaction.oncomplete = function() {
+        resolve(result);
+      };
+      transaction.onerror = function() {
+        reject(transaction.error);
+      };
+      transaction.onabort = function() {
+        reject(transaction.error || new Error("Background image transaction aborted"));
+      };
+    });
+  });
+}
+
+function getBackgroundImage() {
+  return runBackgroundImageTransaction("readonly", function(store, setResult, reject) {
+    const request = store.get("backgroundImage");
+    request.onsuccess = function() {
+      setResult(request.result ? request.result.value : null);
+    };
+    request.onerror = function() {
+      reject(request.error);
+    };
+  });
+}
+
+function saveBackgroundImage(image) {
+  return runBackgroundImageTransaction("readwrite", function(store, setResult) {
+    store.put({ id: "backgroundImage", value: image });
+  });
+}
+
+function deleteBackgroundImage() {
+  return runBackgroundImageTransaction("readwrite", function(store) {
+    store.delete("backgroundImage");
+  });
+}
+
+function initializeBackgroundImage() {
+  return runBackgroundImageTransaction("readwrite", function(store, setResult, reject) {
+    let image = null;
+    let migratedLegacyImage = false;
+    const request = store.get("backgroundImage");
+    request.onsuccess = function() {
+      if (request.result) {
+        image = request.result.value;
+      } else {
+        image = localStorage.getItem("backgroundImage");
+        if (image !== null) {
+          migratedLegacyImage = true;
+          store.put({ id: "backgroundImage", value: image });
+        }
+      }
+      setResult({ image: image, migratedLegacyImage: migratedLegacyImage });
+    };
+    request.onerror = function() {
+      reject(request.error);
+    };
+  }).then(function(result) {
+    if (result && result.migratedLegacyImage) {
+      localStorage.removeItem("backgroundImage");
+    }
+    if (result) {
+      applyBackgroundImage(result.image);
+    }
+  });
+}
+
+window.backgroundImageStorage = {
+  get: getBackgroundImage,
+  save: saveBackgroundImage,
+  clear: deleteBackgroundImage
+};
 
 	  if (localStorage.getItem("themeMode") === "dark") {
 		document.body.classList.add("dark");
@@ -2430,16 +2697,12 @@ var selectOnlineBgBtn = document.getElementById("select-online-bg-btn");
 selectOnlineBgBtn.addEventListener("click", function() {
   var bgUrl = prompt("请输入在线背景图URL：");
   if (bgUrl && bgContainer) {
-    bgContainer.style.backgroundImage = `url(${bgUrl})`;
-    bgContainer.style.backgroundSize = "cover";
-    bgContainer.style.backgroundPosition = "center";
-    bgContainer.style.backgroundAttachment = "fixed";
-    bgContainer.style.backgroundRepeat = "no-repeat";
-    bgContainer.style.backgroundPosition = bgPosition;
-    localStorage.setItem("backgroundImage", bgUrl);
-    
-    var blurLevel = localStorage.getItem("blurLevel") || 0;
-    bgContainer.style.filter = `blur(${blurLevel}px)`;
+    applyBackgroundImage(bgUrl);
+    saveBackgroundImage(bgUrl).then(function() {
+      localStorage.removeItem("backgroundImage");
+    }).catch(function(error) {
+      console.error("Failed to save background image:", error);
+    });
   }
 });
 
@@ -2454,16 +2717,12 @@ selectLocalBgBtn.addEventListener("click", function() {
       var reader = new FileReader();
       reader.onload = function() {
         var bgUrl = reader.result;        
-          bgContainer.style.backgroundImage = `url(${bgUrl})`;
-          bgContainer.style.backgroundSize = "cover";
-          bgContainer.style.backgroundPosition = "center";
-          bgContainer.style.backgroundAttachment = "fixed";
-          bgContainer.style.backgroundRepeat = "no-repeat";
-          bgContainer.style.backgroundPosition = bgPosition;
-          var blurLevel = localStorage.getItem("blurLevel") || 0;
-          bgContainer.style.filter = `blur(${blurLevel}px)`;
-          
-          localStorage.setItem("backgroundImage", bgUrl);
+          applyBackgroundImage(bgUrl);
+          saveBackgroundImage(bgUrl).then(function() {
+            localStorage.removeItem("backgroundImage");
+          }).catch(function(error) {
+            console.error("Failed to save background image:", error);
+          });
       };
       reader.readAsDataURL(file);
     }
@@ -2473,8 +2732,11 @@ selectLocalBgBtn.addEventListener("click", function() {
 
 	  var clearBgBtn = document.getElementById("clear-bg-btn");
 	  clearBgBtn.addEventListener("click", function() {
-		document.body.style.backgroundImage = "";
+		applyBackgroundImage(null);
 		localStorage.removeItem("backgroundImage");
+		deleteBackgroundImage().catch(function(error) {
+		  console.error("Failed to clear background image:", error);
+		});
 	  });
 		var bgPositionSelect = document.getElementById("bg-position-select");
 if (localStorage.getItem("bgPosition")) {
@@ -2507,19 +2769,31 @@ blurSlider.addEventListener("input", function() {
   localStorage.setItem("blurLevel", blurLevel);
 });
 var bgPosition = localStorage.getItem("bgPosition") || "center"; 
+function setBackgroundBlur(blurLevel) {
+  if (!bgContainer) return;
+  const parsedBlur = Number(blurLevel);
+  const blur = Number.isFinite(parsedBlur) ? Math.max(0, parsedBlur) : 0;
+  const bleed = Math.ceil(blur * 3);
+  bgContainer.style.top = `${-bleed}px`;
+  bgContainer.style.left = `${-bleed}px`;
+  bgContainer.style.width = `calc(100% + ${bleed * 2}px)`;
+  bgContainer.style.height = `calc(100% + ${bleed * 2}px)`;
+  bgContainer.style.filter = `blur(${blur}px)`;
+}
 function updateBackgroundBlur(blurLevel) {
-  var bgUrl = localStorage.getItem("backgroundImage");  
-  if (bgUrl && bgContainer) {
-    bgContainer.style.backgroundImage = `url(${bgUrl})`;
-    bgContainer.style.backgroundSize = "cover";
-    bgContainer.style.backgroundPosition = bgPosition;
-    bgContainer.style.backgroundAttachment = "fixed";
-    bgContainer.style.backgroundRepeat = "no-repeat";
-    bgContainer.style.filter = `blur(${blurLevel}px)`; 
-  }
+  setBackgroundBlur(blurLevel);
    var selectedPosition = bgPositionSelect.value;
     localStorage.setItem("bgPosition", selectedPosition);
 }
+var micaBlurSlider = document.getElementById("mica-blur-slider");
+if (localStorage.getItem("micaBlur") !== null) {
+  micaBlurSlider.value = localStorage.getItem("micaBlur");
+}
+document.documentElement.style.setProperty("--mica-blur", `${micaBlurSlider.value}px`);
+micaBlurSlider.addEventListener("input", function() {
+  document.documentElement.style.setProperty("--mica-blur", `${micaBlurSlider.value}px`);
+  localStorage.setItem("micaBlur", micaBlurSlider.value);
+});
 	localStorage.removeItem("selectedOptionIndex");
 
 	  var toggleMenuBtn = document.getElementById("toggle-menu-btn");
@@ -2637,12 +2911,6 @@ if (themeMode === 'default') {
   localStorage.setItem("themeMode", 'light');
 }
 
-			 function goToWebpage2() {
-	  const url = "https://www.acfun.cn/u/633603";
-		window.location.href = url;
-	}	 
-
-
 	  const mainColorInput = document.getElementById('main-color');
 	  const savedColor = localStorage.getItem('mainColor');
 	  if (savedColor) {
@@ -2672,6 +2940,62 @@ if (themeMode === 'default') {
 	const divElementLeft = document.querySelector('.item-left');
 	const divElementRight = document.querySelector('.item-right');
 	const divElementWeb = document.querySelector('.app');
+	const leftPanelWidthInput = document.getElementById('item-left-width');
+	const rightPanelWidthInput = document.getElementById('item-right-width');
+	const leftPanelWidthValue = document.getElementById('item-left-width-value');
+	const rightPanelWidthValue = document.getElementById('item-right-width-value');
+
+	function getSavedPanelWidth(key, input) {
+	  const savedValue = localStorage.getItem(key);
+	  const value = savedValue === null ? Number(input.value) : Number(savedValue);
+	  return Number.isFinite(value)
+		? Math.min(Number(input.max), Math.max(Number(input.min), value))
+		: Number(input.value);
+	}
+
+	leftPanelWidthInput.value = getSavedPanelWidth('itemLeftWidth', leftPanelWidthInput);
+	rightPanelWidthInput.value = getSavedPanelWidth('itemRightWidth', rightPanelWidthInput);
+
+	function applyPanelWidths(changedInput, persist = false) {
+	  let leftWidth = Number(leftPanelWidthInput.value);
+	  let rightWidth = Number(rightPanelWidthInput.value);
+	  const minLeftWidth = Number(leftPanelWidthInput.min);
+	  const minRightWidth = Number(rightPanelWidthInput.min);
+	  const maxCombinedWidth = 89;
+
+	  if (leftWidth + rightWidth > maxCombinedWidth) {
+		if (changedInput === leftPanelWidthInput) {
+		  rightWidth = Math.max(minRightWidth, maxCombinedWidth - leftWidth);
+		  if (leftWidth + rightWidth > maxCombinedWidth) {
+			leftWidth = maxCombinedWidth - minRightWidth;
+		  }
+		} else {
+		  leftWidth = Math.max(minLeftWidth, maxCombinedWidth - rightWidth);
+		  if (leftWidth + rightWidth > maxCombinedWidth) {
+			rightWidth = maxCombinedWidth - minLeftWidth;
+		  }
+		}
+	  }
+
+	  leftPanelWidthInput.value = leftWidth;
+	  rightPanelWidthInput.value = rightWidth;
+	  leftPanelWidthInput.max = Math.min(60, maxCombinedWidth - rightWidth);
+	  rightPanelWidthInput.max = Math.min(70, maxCombinedWidth - leftWidth);
+	  divElementTop.style.setProperty('--item-left-width', `${leftWidth}%`);
+	  divElementTop.style.setProperty('--item-right-width', `${rightWidth}%`);
+	  leftPanelWidthValue.textContent = `${leftWidth}%`;
+	  rightPanelWidthValue.textContent = `${rightWidth}%`;
+
+	  if (persist) {
+		localStorage.setItem('itemLeftWidth', leftWidth);
+		localStorage.setItem('itemRightWidth', rightWidth);
+	  }
+	}
+
+	applyPanelWidths();
+	leftPanelWidthInput.addEventListener('input', () => applyPanelWidths(leftPanelWidthInput, true));
+	rightPanelWidthInput.addEventListener('input', () => applyPanelWidths(rightPanelWidthInput, true));
+
 	const colorInput1 = document.getElementById('bg-color');
 	const opacityInput1 = document.getElementById('opacity');
 	const radiusInput1 = document.getElementById('corner-radius');
@@ -2889,7 +3213,7 @@ function rgbaToHex(rgba) {
 }
 
 	function backupLocalStorage() {
-		  var backgroundImage = localStorage.getItem("backgroundImage");
+		  window.backgroundImageStorage.get().then(function(backgroundImage) {
 		  var bgPosition = localStorage.getItem("bgPosition");
 		  var themeMode = localStorage.getItem("themeMode");
 		  var bgColor = localStorage.getItem("bg-color");
@@ -2904,8 +3228,11 @@ function rgbaToHex(rgba) {
 		  var bgColor3 = localStorage.getItem("bg-color3");
 		  var opacity3 = localStorage.getItem("opacity3");
 		  var blurLevel = localStorage.getItem("blurLevel");
+		  var micaBlur = localStorage.getItem("micaBlur");
 		  var savedColor = localStorage.getItem("mainColor");
 		  var savedColor2 = localStorage.getItem("themeColor");
+		  var itemLeftWidth = localStorage.getItem("itemLeftWidth");
+		  var itemRightWidth = localStorage.getItem("itemRightWidth");
 		  var backupData = {
 			backgroundImage: backgroundImage,
 			bgPosition: bgPosition,
@@ -2922,8 +3249,11 @@ function rgbaToHex(rgba) {
 			bgColor3: bgColor3,
 			opacity3: opacity3,
 			blurLevel: blurLevel,
+			micaBlur: micaBlur,
 			savedColor: savedColor,
 			savedColor2: savedColor2,
+			itemLeftWidth: itemLeftWidth,
+			itemRightWidth: itemRightWidth,
 		   };
 		   var savedData = JSON.parse(localStorage.getItem("savedData")) || [];
 		  backupData.savedData = savedData;
@@ -2934,10 +3264,24 @@ function rgbaToHex(rgba) {
 		  downloadLink.setAttribute("download", "localStorage_backup.json");
 
 		  downloadLink.click();
+		  }).catch(function(error) {
+			console.error("Failed to back up background image:", error);
+			showBackupNotification("备份失败，请检查存储后重试。");
+		  });
 		}
 	 var fileInput = document.getElementById("fileInput");
 		var restoreButton = document.getElementById("restoreButton");
 		var backupData;
+
+		function showBackupNotification(message) {
+		  const notification = document.createElement("div");
+		  notification.className = "notification";
+		  notification.textContent = message;
+		  document.body.appendChild(notification);
+		  setTimeout(function() {
+			notification.remove();
+		  }, 2000);
+		}
 
 		function selectBackupFile() {
 		  fileInput.click();
@@ -2945,42 +3289,70 @@ function rgbaToHex(rgba) {
 
 		fileInput.addEventListener("change", function(event) {
 		  var file = event.target.files[0];
+		  if (!file) return;
 		  var reader = new FileReader();
 
 		  reader.onload = function(e) {
-			backupData = JSON.parse(e.target.result);
-			restoreButton.disabled = false;
-			const notification = document.createElement('div');
-		notification.className = 'notification';
-		notification.textContent = ` 已成功读取备份文件！`;
-		 document.body.appendChild(notification);
-		 setTimeout(() => {
-			document.body.removeChild(notification);
-		}, 2000);
+			try {
+			  const importedData = JSON.parse(e.target.result);
+			  if (!importedData || typeof importedData !== "object" || Array.isArray(importedData)) {
+				throw new Error("Backup data must be a JSON object");
+			  }
+			  backupData = importedData;
+			  restoreButton.disabled = false;
+			  showBackupNotification("已成功读取备份文件！");
+			} catch (error) {
+			  backupData = undefined;
+			  restoreButton.disabled = true;
+			  console.error("Failed to read backup file:", error);
+			  showBackupNotification("备份文件无效，无法读取。");
+			}
+		  };
+
+		  reader.onerror = function() {
+			backupData = undefined;
+			restoreButton.disabled = true;
+			console.error("Failed to read backup file:", reader.error);
+			showBackupNotification("备份文件读取失败，请重试。");
 		  };
 
 		  reader.readAsText(file);
 		});
 
 		function restoreLocalStorage() {
-		  // 恢复localStorage数据
-		  localStorage.setItem("backgroundImage", backupData.backgroundImage);
-		  localStorage.setItem("bgPosition", backupData.bgPosition);
-		  localStorage.setItem("themeMode", backupData.themeMode);
-		  localStorage.setItem("bg-color", backupData.bgColor);
-		  localStorage.setItem("corner-radius", backupData.cornerRadius);
-		  localStorage.setItem("opacity", backupData.opacity);
-		  localStorage.setItem("bg-color1", backupData.bgColor1);
-		  localStorage.setItem("corner-radius1", backupData.cornerRadius1);
-		  localStorage.setItem("opacity1", backupData.opacity1);
-		  localStorage.setItem("bg-color2", backupData.bgColor2);
-		  localStorage.setItem("corner-radius2", backupData.cornerRadius2);
-		  localStorage.setItem("opacity2", backupData.opacity2);
-		  localStorage.setItem("bg-color3", backupData.bgColor3);
-		  localStorage.setItem("opacity3", backupData.opacity3);
-		  localStorage.setItem("blurLevel", backupData.blurLevel);
-		  localStorage.setItem("mainColor", backupData.savedColor);
-		  localStorage.setItem("themeColor", backupData.savedColor2);
+		  function restoreSetting(key, value) {
+			if (value === undefined || value === null
+				|| (typeof value === "string" && ["null", "undefined"].includes(value.trim().toLowerCase()))) {
+			  localStorage.removeItem(key);
+			} else {
+			  localStorage.setItem(key, value);
+			}
+		  }
+
+		  const backgroundImageRestore = backupData.backgroundImage
+			? window.backgroundImageStorage.save(backupData.backgroundImage)
+			: window.backgroundImageStorage.clear();
+		  backgroundImageRestore.then(function() {
+		  localStorage.removeItem("backgroundImage");
+		  restoreSetting("bgPosition", backupData.bgPosition);
+		  restoreSetting("themeMode", backupData.themeMode);
+		  restoreSetting("bg-color", backupData.bgColor);
+		  restoreSetting("corner-radius", backupData.cornerRadius);
+		  restoreSetting("opacity", backupData.opacity);
+		  restoreSetting("bg-color1", backupData.bgColor1);
+		  restoreSetting("corner-radius1", backupData.cornerRadius1);
+		  restoreSetting("opacity1", backupData.opacity1);
+		  restoreSetting("bg-color2", backupData.bgColor2);
+		  restoreSetting("corner-radius2", backupData.cornerRadius2);
+		  restoreSetting("opacity2", backupData.opacity2);
+		  restoreSetting("bg-color3", backupData.bgColor3);
+		  restoreSetting("opacity3", backupData.opacity3);
+		  restoreSetting("blurLevel", backupData.blurLevel);
+		  restoreSetting("micaBlur", backupData.micaBlur);
+		  restoreSetting("mainColor", backupData.savedColor);
+		  restoreSetting("themeColor", backupData.savedColor2);
+		  restoreSetting("itemLeftWidth", backupData.itemLeftWidth);
+		  restoreSetting("itemRightWidth", backupData.itemRightWidth);
 		   var savedData = backupData.savedData || [];
 		  localStorage.setItem("savedData", JSON.stringify(savedData));
 		  const notification = document.createElement('div');
@@ -2991,6 +3363,10 @@ function rgbaToHex(rgba) {
 			document.body.removeChild(notification);
 		}, 1000);   
 		  location.reload();
+		  }).catch(function(error) {
+			console.error("Failed to restore background image:", error);
+			showBackupNotification("恢复失败，请检查备份文件后重试。");
+		  });
 		}
 		document.getElementById("next-page-btn").addEventListener("click", function() {
 		document.querySelector(".page1").style.display = "none";
@@ -3182,69 +3558,6 @@ updateProgramName(currentChannel);
 setInterval(() => updateProgramName(currentChannel), 60000);
 	  
 
-	document.getElementById('at40').addEventListener('click', function () {
-	  if (!hasFetched2) {
-		clearAudio();
-		 fetchmusic('https://api.i-meto.com/meting/api?server=netease&type=playlist&id=6659816005')
-	  }
-	  removeDynamicButton();
-	  createDynamicButton('https://music.163.com/#/playlist?id=6659816005');
-	  setTimeout(function () {
-		const playlistElement = document.querySelector('.yAudio-playlist');
-		if (playlistElement) {
-		  var newParagraph = document.createElement('p');
-		  newParagraph.innerText = 'American Top 40';
-		  newParagraph.style.fontSize = '18px';
-		  playlistElement.innerHTML = '';
-		  playlistElement.appendChild(newParagraph);
-		}
-	  }, 4000);
-	});
-
-	let hasFetched2 = false;
-
-	function fetchmusic(url) {
-	  fetch(url).then(async (response) => {
-		const audio = await response.json();
-		new YAudio({
-		  element: document.querySelector('#yAudio'),
-		  audio: audio,
-		});
-		if (url.includes('6705531149')) {
-		  hasFetched = true;
-		} else if (url.includes('6659816005')) {
-		  hasFetched2 = true;
-		}
-	  });
-	}
-
-	function clearAudio() {
-	  const yAudioElement = document.querySelector('#yAudio');
-	  while (yAudioElement.firstChild) {
-		yAudioElement.removeChild(yAudioElement.firstChild);
-	  }
-	  hasFetched2 = false;
-	}
-	function createDynamicButton(playlistUrl) {
-	   const dynamicButton = document.createElement('button');
-	  dynamicButton.setAttribute('id', 'nelist');
-	  dynamicButton.textContent = '前往歌单页面';
-	  dynamicButton.style.width = 'auto';
-	  dynamicButton.addEventListener('click', function() {
-		window.location.href = playlistUrl;
-	  });
-
-	  const musicModal = document.getElementById('musiccontain');
-	  musicModal.appendChild(dynamicButton);
-	}
-
-	function removeDynamicButton() {
-	  const existingButton = document.getElementById('nelist');
-	  if (existingButton) {
-		existingButton.parentNode.removeChild(existingButton);
-	  }
-	}
-	
 	const openButton = document.getElementById('openButton');
 const overlay = document.getElementById('overlay');
 const popup = document.getElementById('popup');

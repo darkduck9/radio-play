@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=0.6,maximum-scale=2">
     <link href="mystyle.css" rel="stylesheet" type="text/css">
+    <link href="language.css" rel="stylesheet" type="text/css">
+    <link href="mica.css" rel="stylesheet" type="text/css">
    <title>HITFM Player</title>
   <link rel="shortcut icon" type="image/png" href="icons/hit.png"></script>
   <link rel="manifest" href="manifest.json"></script>
@@ -79,7 +81,7 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
                     <img src="./icons/shazam.svg" style="width:20px" alt="shazam Logo">
                 </a>
             </button>
-        <button id="openIheartButton" class="iheart-open-button" type="button" aria-label="打开 iHeart 电台" title="iHeart 电台">
+        <button id="openIheartButton" class="iheart-open-button" type="button" data-i18n-aria-label="home.radioSearch" data-i18n-title="home.radioSearch" aria-label="打开 iHeart 电台" title="iHeart 电台">
           <img src="./icons/uha.png" width="26" height="26" alt="">
         </button> </div>
     </div>
@@ -95,12 +97,6 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
 <div class="player-container">
     <div id="songInfo"></div>
 </div>
-<div id="content-container">       
-       <div class="player">
-      <button class="link-button" onclick="goToWebpage2()" role="button"><span class="text">往期TOP20 MV</span><span>Acfun</span></button>
-       <button class="link-button" id="at40" role="button"><span class="text">AT 40</span><span>网易云</span></button>
-       </div> 
-         </div>
 </div>
 
 <div class="menu-container">
@@ -118,78 +114,102 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
 
  <div class="submenu" id="submenu-popup">
     <div class="page page1">    
-        
-        <label for="bg-color">左背景色</label><input type="color" id="bg-color" value="#ffffff"><br>
-        <label for="corner-radius">左圆角</label><input type="range" id="corner-radius" min="0" max="50" value="0"><br>
-        <label for="opacity">左透明度</label><input type="range" id="opacity" min="0" max="1" step="0.01" value="0"><br>
-        <label for="bg-color1">右背景色</label><input type="color" id="bg-color1" value="#ffffff"><br>
-        <label for="corner-radius1">右圆角</label><input type="range" id="corner-radius1" min="0" max="50" value="0"><br>
-        <label for="opacity1">右透明度</label><input type="range" id="opacity1" min="0" max="1" step="0.01" value="0"><br>
+        <div class="language-setting">
+          <label data-i18n="language.label">语言</label>
+          <div class="language-switch" role="group" data-i18n-aria-label="language.label">
+            <button type="button" data-language-choice="zh-CN">简体中文</button>
+            <button type="button" data-language-choice="en">English</button>
+          </div>
+        </div>
+        <div class="wide-screen-settings">
+          <label for="item-left-width" data-i18n="home.leftWidth">左区域宽度</label>
+          <input type="range" id="item-left-width" min="15" max="60" value="30">
+          <output id="item-left-width-value" for="item-left-width">30%</output><br>
+          <label for="item-right-width" data-i18n="home.rightWidth">右区域宽度</label>
+          <input type="range" id="item-right-width" min="20" max="70" value="50">
+          <output id="item-right-width-value" for="item-right-width">50%</output><br>
+        </div>
+        <label for="bg-color" data-i18n="home.leftBackground">左背景色</label><input type="color" id="bg-color" value="#ffffff"><br>
+        <label for="corner-radius" data-i18n="home.leftRadius">左圆角</label><input type="range" id="corner-radius" min="0" max="50" value="0"><br>
+        <label for="opacity" data-i18n="home.leftOpacity">左透明度</label><input type="range" id="opacity" min="0" max="1" step="0.01" value="0"><br>
+        <label for="bg-color1" data-i18n="home.rightBackground">右背景色</label><input type="color" id="bg-color1" value="#ffffff"><br>
+        <label for="corner-radius1" data-i18n="home.rightRadius">右圆角</label><input type="range" id="corner-radius1" min="0" max="50" value="0"><br>
+        <label for="opacity1" data-i18n="home.rightOpacity">右透明度</label><input type="range" id="opacity1" min="0" max="1" step="0.01" value="0"><br>
         
   
-        <label for="bg-color2">背景色</label><input type="color" id="bg-color2" value="#ffffff"><br>
-        <label for="corner-radius2">圆角</label><input type="range" id="corner-radius2" min="0" max="50" value="0"><br>
-        <label for="opacity2">透明度</label><input type="range" id="opacity2" min="0" max="1" step="0.01" value="0"><br>
-        <label for="bg-color3">网页背景色</label><input type="color" id="bg-color3" value="#ffffff"><br>
-        <label for="opacity3">网页透明度</label><input type="range" id="opacity3" min="0" max="1" step="0.01" value="0"><br>
-        <label for="main-color">强调色</label><input type="color" id="main-color" value="#a1a1f0"><br>
-        <label for="theme-color">标题/状态栏颜色</label><input type="color" id="theme-color" value="#ffffff"><br>
-        <label for="sync-colors"><input type="checkbox" id="sync-colors">标题栏与网页背景色一致</label><br>
-        <label for="apiinfo"><input type="checkbox" id="apiinfo">iHeartRadio/BBC实时封面(科学上网)</label><br>
-        <label for="dfex">默认播放方式</label>
+        <label for="bg-color2" data-i18n="home.panelBackground">背景色</label><input type="color" id="bg-color2" value="#ffffff"><br>
+        <label for="corner-radius2" data-i18n="home.panelRadius">圆角</label><input type="range" id="corner-radius2" min="0" max="50" value="0"><br>
+        <label for="opacity2" data-i18n="home.panelOpacity">透明度</label><input type="range" id="opacity2" min="0" max="1" step="0.01" value="0"><br>
+        <label for="bg-color3" data-i18n="home.pageBackground">网页背景色</label><input type="color" id="bg-color3" value="#ffffff"><br>
+        <label for="opacity3" data-i18n="home.pageOpacity">网页透明度</label><input type="range" id="opacity3" min="0" max="1" step="0.01" value="0"><br>
+        <label for="main-color" data-i18n="home.accentColor">强调色</label><input type="color" id="main-color" value="#a1a1f0"><br>
+        <label for="theme-color" data-i18n="home.themeColor">标题/状态栏颜色</label><input type="color" id="theme-color" value="#ffffff"><br>
+        <label for="sync-colors"><input type="checkbox" id="sync-colors"><span data-i18n="home.syncColors">标题栏与网页背景色一致</span></label><br>
+        <label for="apiinfo"><input type="checkbox" id="apiinfo"><span data-i18n="home.apiInfo">iHeartRadio/BBC实时封面(科学上网)</span></label><br>
+        <label for="dfex" data-i18n="home.defaultPlayer">默认播放方式</label>
         <select id="dfex">
-        <option value="新标签页">新标签页</option>
+        <option value="新标签页" data-i18n="home.newTab">新标签页</option>
         <option value="Potplayer">PotPlayer</option>
         <option value="Mpv">MPV</option>
         <option value="Vlc">VLC</option>
         </select>
      <hr>
-        <button class="set" id="openButton">定时关闭</button>
-        <button class="set" id="next-page-btn">下一页</button>
-        <button class="set" id="about-btn">关于</button>
+        <button class="set" id="openButton" data-i18n="home.sleepTimer">定时关闭</button>
+        <button class="set" id="next-page-btn" data-i18n="home.nextPage">下一页</button>
+        <button class="set" id="about-btn" data-i18n="home.about">关于</button>
      </div>  
         <div class="page page2">
-        <label for="bg-position-select">背景图位置</label>
+        <label for="bg-position-select" data-i18n="home.backgroundPosition">背景图位置</label>
         <select id="bg-position-select">
-    <option value="top">顶部</option>
-    <option value="center">居中</option>
-    <option value="bottom">底部</option>
+      <option value="top" data-i18n="home.top">顶部</option>
+      <option value="center" data-i18n="home.center">居中</option>
+      <option value="bottom" data-i18n="home.bottom">底部</option>
         </select><br>
         
-        <label for="blur-slider">背景模糊</label> 
+        <label for="blur-slider" data-i18n="home.backgroundBlur">背景模糊</label>
         <input type="range" id="blur-slider" min="0" step="0.01" max="20" value="0">
 
-        <button class="set" id="select-online-bg-btn">选择在线图片</button>
-        <button class="set" id="select-local-bg-btn">选择本地图片</button>
-        <button class="set" id="clear-bg-btn">清除背景图</button>
-        <button class="set"id="editButton">修改Span</button>
+        <label for="mica-blur-slider" data-i18n="home.micaBlur">云母模糊</label>
+        <input type="range" id="mica-blur-slider" min="0" max="48" step="1" value="30">
+
+        <button class="set" id="select-online-bg-btn" data-i18n="home.chooseOnlineImage">选择在线图片</button>
+        <button class="set" id="select-local-bg-btn" data-i18n="home.chooseLocalImage">选择本地图片</button>
+        <button class="set" id="clear-bg-btn" data-i18n="home.clearBackground">清除背景图</button>
+        <button class="set"id="editButton" data-i18n="home.editSpan">修改Span</button>
        
-        <button class="set" id="toggleButton">切换隐藏外部链接按钮</button>
-        <button class="set" id="toggButton">切换隐藏TAVR</button>
+        <button class="set" id="toggButton" data-i18n="home.toggleTavr">切换 TAVR 显示</button>
          <hr class="hr">
-        <button class="set" onclick="backupLocalStorage()">备份数据</button>
+        <button class="set" onclick="backupLocalStorage()" data-i18n="home.backup">备份数据</button>
         <input id="fileInput" type="file" accept=".json" style="display: none;">
-        <button class="set" onclick="selectBackupFile()">选择备份文件</button>
-        <button class="set" onclick="restoreLocalStorage()" disabled id="restoreButton">恢复数据</button>
-        <button class="set" id="prev-page-btn">上一页</button>
+        <button class="set" onclick="selectBackupFile()" data-i18n="home.chooseBackup">选择备份文件</button>
+        <button class="set" onclick="restoreLocalStorage()" disabled id="restoreButton" data-i18n="home.restore">恢复数据</button>
+        <button class="set" id="prev-page-btn" data-i18n="home.previousPage">上一页</button>
     </div>
      <div class="page about">
+     <div data-language-content="zh-CN">
      <p class="t"><a href="https://hitfm.pp.ua">hitfm.pp.ua</a><br> 自定义数据及添加的电台数据使用本地存储 <br>备份的数据包括1.自定义设置<br>和2.添加到主页的电台数据</p><hr><p class="t">自定义电台<br>部分电台有地域限制或ipv6<br>国外电台使用代理更流畅<br>部分浏览器安全限制，'不能'<br>在https下访问http的内容。解决方法<br>1.把http改为https<br>(部分链接只支持http，注意关闭浏览器的<br>http自动升级为https功能）或在本地打开
 </p><hr><p class="t">报错的链接会使用默认方式打开<br>若使用新标签页，电脑浏览器需要安装<br>hls播放扩展插件：<br><a href="https://chrome.google.com/webstore/detail/native-mpeg-dash-%2B-hls-pl/cjfbmleiaobegagekpmlhmaadepdeedn">chrome</a>/<a href="https://addons.mozilla.org/en-US/firefox/addon/native-mpeg-dash-hls-playback/">mozilla</a> addons<br>专业播放器调用，<br>参考<a href="https://greasyfork.org/zh-CN/scripts/518677-external-player">这脚本</a>设置URL Scheme</p><hr><p class="t">直播源使用m3u格式<br>比如项目: <a href="https://m3u.ibert.me/">iptv-sources</a>
-<br>播放源(地方台):<a href="https://huangsuming.github.io/iptv/list/tvlist.txt">@huangsuming</a><br>推荐播放源2<a href="https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u">@suxuang</a><br>广播网站:<a href="https://cooltv.top">@goolguy007</a></p><hr> <p class="t">yAudio音频播放器来自<a href="https://github.com/ZHOUYUANN/yAudio" > @ZHOUYUANN </a></p>
-        <button id="about-btn">关于</button>
+<br>播放源(地方台):<a href="https://huangsuming.github.io/iptv/list/tvlist.txt">@huangsuming</a><br>推荐播放源2<a href="https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u">@suxuang</a><br>广播网站:<a href="https://cooltv.top">@goolguy007</a></p>
+     </div>
+     <div data-language-content="en">
+       <p class="t"><a href="https://hitfm.pp.ua">hitfm.pp.ua</a><br>Custom settings and added stations are stored locally.<br>Backups include custom settings and stations added to the home page.</p>
+       <hr><p class="t">Custom stations<br>Some stations are region-locked or require IPv6.<br>A proxy may improve playback for international stations.<br>Some browsers block HTTP content on HTTPS pages. Try an HTTPS stream when available, or open the page locally. If a link only supports HTTP, disable automatic HTTP-to-HTTPS upgrades in your browser.</p>
+       <hr><p class="t">Links that fail to play open with the default method.<br>For playback in a new tab, desktop browsers may need an HLS extension: <a href="https://chrome.google.com/webstore/detail/native-mpeg-dash-%2B-hls-pl/cjfbmleiaobegagekpmlhmaadepdeedn">Chrome</a> / <a href="https://addons.mozilla.org/en-US/firefox/addon/native-mpeg-dash-hls-playback/">Firefox</a>.<br>For external players, configure a URL scheme using <a href="https://greasyfork.org/zh-CN/scripts/518677-external-player">this script</a>.</p>
+       <hr><p class="t">Playlists use the M3U format. Sources: <a href="https://m3u.ibert.me/">iptv-sources</a>, <a href="https://huangsuming.github.io/iptv/list/tvlist.txt">@huangsuming</a>, <a href="https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u">@suxuang</a>, and <a href="https://cooltv.top">@goolguy007</a>.</p>
+     </div>
+        <button id="about-btn" data-i18n="home.about">关于</button>
     </div>
 </div>
 
 </div>
 <div id="overlay"></div>
 <div id="popup">    <span class="close" id="close3">&times;</span>
-  <p class="t">设置关闭时间（分钟）</p><hr class="hr">
-  <label for="timeInput">时间:</label>
+  <p class="t" data-i18n="home.closeTimerTitle">设置关闭时间（分钟）</p><hr class="hr">
+  <label for="timeInput" data-i18n="home.time">时间:</label>
 <input type="number" id="timeInput" min="0">
-  <button class="set" id="setCloseTime">开始计时</button>
-  <button class="set" id="cancelClose">取消计时</button>
-  <p class="t" id="countdown">剩余时间: </p>
+  <button class="set" id="setCloseTime" data-i18n="home.startTimer">开始计时</button>
+  <button class="set" id="cancelClose" data-i18n="home.cancelTimer">取消计时</button>
+  <p class="t" id="countdown" data-i18n="home.remaining">剩余时间: </p>
 </div>
 <div id="songListContainer" style="display:none;">
     <iframe id="songListFrame" src="" width="100%" height="80%" frameborder="0"></iframe>
@@ -201,15 +221,6 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
           </svg></button>
     </div>
 </div>
-<div id="musicModal"> <div id="musiccontain"> 
-<div class="yAudio" id="yAudio"></div>
-    <script src="./yAudio.js"></script>
-    <button id="closeButton2"><?xml version="1.0" encoding="UTF-8"?>
-<svg  xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><defs><style>.cls-10 {fill: none;stroke: #fff;stroke-linecap: round;
-}.cls-10, .cls-21 { stroke-linejoin: round; stroke-width: 66.67px;}.cls-21 {fill: #2f88ff; stroke: #000; }.cls-31 {fill: rgba(255, 255, 255, 0); }</style> </defs><rect class="cls-31" width="800" height="800"/><path class="cls-21" d="m400,733.33c184.09,0,333.33-149.24,333.33-333.33S584.09,66.67,400,66.67,66.67,215.9,66.67,400s149.24,333.33,333.33,333.33Z"/>
- <path class="cls-10" d="m494.28,305.72l-188.56,188.56"/><path class="cls-10" d="m305.72,305.72l188.56,188.56"/>
-</svg></button></div>
-    </div>
 <div id="videoModal">
   <div id="videoContainer">
     <video id="video" controls="true" preload="none" src=""></video>
@@ -222,7 +233,7 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
 </div>
 
 <div id="menu" class="hidden"><span class="close" id="close2">&times;</span>
-    <p class="t">自定义电台</p><hr class="hr">
+    <p class="t" data-i18n="home.customStations">自定义电台</p><hr class="hr">
     <div id="menuContainer">  
         <div id="menuContent">
             <!-- 这里是菜单内容 -->
@@ -233,16 +244,29 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
     </div>
     <hr class="hr">
         <div id="btContainer">  
-    <label for="m3uTextarea">链接/文本:</label>
-    <input id="m3uTextarea" rows="10" placeholder="Paste raw url/text"></input>
-    <button class="set" id="parseM3U">解析m3u</button>
-    <button class="set" id="exportM3uFile">导出m3u</button>
-    <button class="set" id="reM3uFile">导入m3u</button>
-     <button class="set" id="addRowButton">添加单个</button>
-    <button class="set" id="saveButton">保存单个</button>
-     <button class="set" id="subscribeButton" style="display:none">订阅</button>
+    <div class="bt-button-row">
+    <button class="set" id="parseM3U" data-i18n="home.parseM3u">解析m3u</button>
+    <button class="set" id="exportM3uFile" data-i18n="home.exportM3u">导出m3u</button>
+    <button class="set" id="reM3uFile" data-i18n="home.importM3u">导入m3u</button>
+     <button class="set" id="addRowButton" data-i18n="home.addOne">添加单个</button>
+    <button class="set" id="saveButton" data-i18n="home.saveOne">保存单个</button>
+     <button class="set" id="subscribeButton" style="display:none" data-i18n="home.subscribe">订阅</button>
+    </div>
 </div> 
   </div>
+<div id="m3uInputModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m3uInputTitle">
+  <div class="modal-content m3u-input-dialog">
+    <h2 id="m3uInputTitle" data-i18n="home.m3uInputTitle">输入 M3U 链接或内容</h2>
+    <form id="m3uInputForm" class="m3u-input-form">
+      <label for="m3uTextarea" data-i18n="home.linkText">链接/文本:</label>
+      <textarea id="m3uTextarea" rows="8" required data-i18n-placeholder="home.urlPlaceholder" placeholder="粘贴链接或文本"></textarea>
+      <div class="m3u-input-actions">
+        <button class="set" id="cancelM3UInput" type="button" data-i18n="home.cancel">取消</button>
+        <button class="set" type="submit" data-i18n="home.parseM3u">解析 M3U</button>
+      </div>
+    </form>
+  </div>
+</div>
 <div id="subscribeModal" class="modal hidden">
   <div class="modal-content"><span class="close" id="close">&times;</span>
     <div class="subcontain0"></div><hr class="hr">
@@ -268,7 +292,7 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
 <div id="tavr-container">
         <h2 class="title">TAVR MEDIA</h2>
     <select class="station_select  my-select" name="src_select" id="src_select" >
-        <option value='' selected disabled hidden>Station</option>
+        <option value='' selected disabled hidden data-i18n="home.station">Station</option>
         <option value='{"src":"https://online.hitfm.ua/HitFM_HD","request":"https://o.tavr.media/hit","name":"Hit FM"}'>Hit FM</option>
         <option value='{"src":"https://online.hitfm.ua/HitFM_Best_HD","request":"https://o.tavr.media/hitb","name":"Hit FM Best"}'>Hit FM Best</option>       
         <option value='{"src":"https://online.hitfm.ua/HitFM_Top_HD","request":"https://o.tavr.media/hitt","name":"Hit FM Top"}'>Hit FM Top</option>
@@ -296,8 +320,9 @@ stroke-width: 2px;}</style></defs><rect class="cls-1" x="1" y="1" width="24" hei
        </div>
 </div>
 <div id="iheartFramePanel" class="iheart-frame-panel" hidden>
-  <iframe id="iheartFrame" title="iHeart 电台搜索" src="about:blank"></iframe>
+  <iframe id="iheartFrame" data-i18n-title="home.iheartFrameTitle" title="iHeart 电台搜索" src="about:blank"></iframe>
 </div>
+<script src="i18n.js"></script>
 <script src="script.js"></script>
 <script>
 const iheartFramePanel = document.getElementById('iheartFramePanel');

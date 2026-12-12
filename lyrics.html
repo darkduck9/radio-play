@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>歌词</title>
+<title data-i18n="lyrics.title">歌词</title>
 <style>
     * { box-sizing: border-box; }
 
@@ -163,18 +163,19 @@
             <img id="coverImg" src="" alt="" style="display:none;">
             <div class="header-text">
                 <div class="song-name" id="songName"></div>
-                <div class="label">歌词</div>
+                <div class="label" data-i18n="lyrics.title">歌词</div>
             </div>
         </div>
 
         <div class="lyrics-scroll" id="lyricsScroll">
-            <div class="status" id="status">歌词加载中...</div>
+            <div class="status" id="status" data-i18n="lyrics.loading">歌词加载中...</div>
             <div class="footer" id="footer" style="display:none;">
                 <div class="copyright" id="copyright"></div>
             </div>
         </div>
     </div>
 
+    <script src="./i18n.js"></script>
 <script>
 (async function () {
     const params = new URLSearchParams(window.location.search);
@@ -195,9 +196,22 @@
 
     const scrollEl = document.getElementById('lyricsScroll');
     const statusEl = document.getElementById('status');
+    let statusMessage = null;
+
+    function setLocalizedStatus(key, suffix = '') {
+        statusMessage = { key, suffix };
+        statusEl.removeAttribute('data-i18n');
+        statusEl.textContent = I18n.t(key) + suffix;
+    }
+
+    document.addEventListener('languagechange', () => {
+        if (statusMessage) {
+            statusEl.textContent = I18n.t(statusMessage.key) + statusMessage.suffix;
+        }
+    });
 
     if (!trackId) {
-        statusEl.textContent = '缺少 trackId 参数';
+        setLocalizedStatus('lyrics.missingTrack');
         statusEl.classList.add('error');
         return;
     }
@@ -209,14 +223,14 @@
 
         renderLyrics(data);
     } catch (err) {
-        statusEl.textContent = '歌词加载失败: ' + err.message;
+        setLocalizedStatus('lyrics.loadFailed', err.message);
         statusEl.classList.add('error');
     }
 
     function renderLyrics(data) {
         const body = data?.lyricsBody || '';
         if (!body.trim()) {
-            statusEl.textContent = '暂无歌词';
+            setLocalizedStatus('lyrics.none');
             return;
         }
 
